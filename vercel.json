@@ -1,0 +1,12 @@
+{
+  "functions": {
+    "src/app/api/contracts/[id]/generate-pdf/route.ts": {
+      "maxDuration": 10
+    }
+  }
+}
+
+
+
+
+

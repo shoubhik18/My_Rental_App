@@ -1,250 +1,202 @@
-'use client'
+'use client';
 
-import { useEffect } from 'react'
-import { useAppDispatch, useAppSelector } from '@/store/hooks'
-import { fetchApartments } from '@/store/slices/apartmentsSlice'
-import { fetchFlats } from '@/store/slices/flatsSlice'
-import { fetchTenants } from '@/store/slices/tenantsSlice'
-import { fetchPayments } from '@/store/slices/paymentsSlice'
-import Layout from '@/components/layout/Layout'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import { Badge } from '@/components/ui/badge'
-import { 
-  Building2, 
-  Users, 
-  DollarSign, 
-  AlertTriangle,
-  CheckCircle,
-  Eye,
-  Wrench
-} from 'lucide-react'
+import { useEffect, useState } from 'react';
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import TenantLoginModal from '@/components/auth/TenantLoginModal';
+import LandlordLoginModal from '@/components/auth/LandlordLoginModal';
 
-export default function Dashboard() {
-  const dispatch = useAppDispatch()
-  const { apartments } = useAppSelector((state) => state.apartments)
-  const { flats } = useAppSelector((state) => state.flats)
-  const { tenants } = useAppSelector((state) => state.tenants)
-  const { payments } = useAppSelector((state) => state.payments)
+export default function LandingPage() {
+  const router = useRouter();
+  const [showTenantLogin, setShowTenantLogin] = useState(false);
+  const [showLandlordLogin, setShowLandlordLogin] = useState(false);
 
+  // If Supabase sends us back to the site root with #access_token in the URL,
+  // immediately route to the reset password page to complete the flow.
   useEffect(() => {
-    dispatch(fetchApartments())
-    dispatch(fetchFlats())
-    dispatch(fetchTenants())
-    dispatch(fetchPayments())
-  }, [dispatch])
-
-  // Calculate statistics
-  const totalProperties = apartments.length
-  const occupiedUnits = flats.filter(flat => flat.status === 'occupied').length
-  const vacantUnits = flats.filter(flat => flat.status === 'vacant').length
-  const maintenanceUnits = flats.filter(flat => flat.status === 'maintenance').length
-  const totalRevenue = payments.filter(p => p.status === 'paid').reduce((sum, p) => sum + p.amount, 0)
-  const pendingPayments = payments.filter(p => p.status === 'pending').length
-  const overduePayments = payments.filter(p => p.status === 'overdue').length
-
-  const occupancyRate = totalProperties > 0 ? (occupiedUnits / totalProperties) * 100 : 0
+    if (typeof window !== 'undefined') {
+      const hash = window.location.hash || '';
+      if (hash.includes('access_token') && hash.includes('refresh_token')) {
+        router.replace(`/reset-password${hash}`);
+      }
+    }
+  }, [router]);
 
   return (
-    <Layout>
-      <div className="p-6 bg-gray-50 dark:bg-gray-900 min-h-screen">
-        {/* Header */}
-        <div className="mb-6">
-          <h1 className="text-3xl font-bold text-gray-900 dark:text-gray-100">
-            Good morning, Admin! 👋
+    <div className="min-h-screen flex flex-col">
+      {/* Hero Section - Responsive height */}
+      <section className="relative min-h-[30vh] flex items-center justify-center overflow-hidden">
+        {/* Background Image with Gradient Overlay */}
+        <div className="absolute inset-0 bg-gradient-to-r from-blue-600 to-green-600">
+          <div className="absolute inset-0 bg-black/20"></div>
+          {/* Blurred apartment buildings background */}
+          <div 
+            className="absolute inset-0 bg-cover bg-center opacity-30 blur-sm"
+            style={{
+              backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 800'%3E%3Crect width='1200' height='800' fill='%23f8fafc'/%3E%3Cpath d='M0 600 L200 400 L400 500 L600 300 L800 450 L1000 350 L1200 500 L1200 800 L0 800 Z' fill='%23e2e8f0'/%3E%3Cpath d='M100 650 L300 450 L500 550 L700 350 L900 500 L1100 400 L1100 800 L100 800 Z' fill='%23cbd5e1'/%3E%3C/svg%3E")`
+            }}
+          ></div>
+        </div>
+
+        {/* Hero Content */}
+        <div className="relative z-10 text-center text-white px-4">
+          <h1 className="text-5xl md:text-6xl font-bold mb-3 tracking-tight">
+            RentEasy
           </h1>
-          <p className="text-gray-600 dark:text-gray-400 mt-2">
-            Welcome to your rental management dashboard
+          <p className="text-lg md:text-xl font-medium opacity-90 max-w-2xl mx-auto">
+            Modern rental management for the digital age
           </p>
-          <div className="mt-4 bg-blue-50 border border-blue-200 rounded-lg p-4 dark:bg-blue-900 dark:border-blue-700">
-            <p className="text-blue-800 dark:text-blue-200 text-sm">
-              Real-time Dashboard: All data is live and updates automatically. Your session is active and secure.
+        </div>
+      </section>
+
+      {/* Bottom Cards Section - Flexible height */}
+      <section className="flex-1 bg-white px-4 py-8">
+        <div className="max-w-6xl mx-auto flex flex-col">
+          {/* Section Header */}
+          <div className="text-center mb-8">
+            <h2 className="text-3xl md:text-4xl font-bold text-gray-900 mb-3">
+              Choose Your Experience
+            </h2>
+            <p className="text-lg text-gray-600 max-w-2xl mx-auto">
+              Select your role to access the right tools for you
             </p>
           </div>
-        </div>
 
-        {/* Stats Cards */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium text-gray-900 dark:text-gray-100">Total Properties</CardTitle>
-              <Building2 className="h-4 w-4 text-gray-500 dark:text-gray-400" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold text-gray-900 dark:text-gray-100">{totalProperties}</div>
-              <p className="text-xs text-gray-500 dark:text-gray-400">
-                0.0% vs last month
-              </p>
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium text-gray-900 dark:text-gray-100">Occupied Units</CardTitle>
-              <Users className="h-4 w-4 text-green-600 dark:text-green-400" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold text-green-600 dark:text-green-400">{occupiedUnits}</div>
-              <p className="text-xs text-green-600 dark:text-green-400">
-                +55.0% vs last month
-              </p>
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium text-gray-900 dark:text-gray-100">Monthly Revenue</CardTitle>
-              <DollarSign className="h-4 w-4 text-gray-500 dark:text-gray-400" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold text-gray-900 dark:text-gray-100">${totalRevenue.toLocaleString()}</div>
-              <p className="text-xs text-green-600 dark:text-green-400">
-                +58.1% vs last month
-              </p>
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium text-gray-900 dark:text-gray-100">Pending Payments</CardTitle>
-              <AlertTriangle className="h-4 w-4 text-orange-600 dark:text-orange-400" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold text-orange-600 dark:text-orange-400">{pendingPayments}</div>
-              <p className="text-xs text-red-600 dark:text-red-400">
-                -10.0% vs last month
-              </p>
-            </CardContent>
-          </Card>
-        </div>
-
-        {/* Unit Status */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
-          <Card>
-            <CardHeader>
-              <div className="flex items-center justify-between">
-                <CardTitle className="text-lg text-gray-900 dark:text-gray-100">Unit Status</CardTitle>
-              </div>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center space-x-2">
-                  <CheckCircle className="h-4 w-4 text-green-600 dark:text-green-400" />
-                  <span className="text-sm text-gray-700 dark:text-gray-300">Occupied</span>
+          {/* Role Selection Cards */}
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 max-w-5xl mx-auto mb-8">
+            {/* Tenant Card */}
+            <div className="bg-white rounded-2xl shadow-xl border border-gray-100 overflow-hidden hover:shadow-2xl transition-all duration-300 transform hover:-translate-y-1">
+              <div className="p-6 flex flex-col">
+                {/* Icon */}
+                <div className="w-16 h-16 bg-blue-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                  <svg className="w-8 h-8 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+                  </svg>
                 </div>
-                <Badge variant="success">
-                  {occupiedUnits} units
-                </Badge>
-              </div>
-              <div className="w-full bg-gray-200 rounded-full h-2 dark:bg-gray-700">
-                <div 
-                  className="bg-green-600 h-2 rounded-full" 
-                  style={{ width: `${occupancyRate}%` }}
-                ></div>
-              </div>
-              <p className="text-sm text-gray-600 dark:text-gray-400">Occupancy Rate: {occupancyRate.toFixed(0)}%</p>
-            </CardContent>
-          </Card>
 
-          <Card>
-            <CardHeader>
-              <div className="flex items-center justify-between">
-                <CardTitle className="text-lg text-gray-900 dark:text-gray-100">Available Units</CardTitle>
-              </div>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center space-x-2">
-                  <Eye className="h-4 w-4 text-orange-600 dark:text-orange-400" />
-                  <span className="text-sm text-gray-700 dark:text-gray-300">Vacant</span>
+                {/* Content */}
+                <div className="text-center mb-6">
+                  <h3 className="text-xl font-bold text-gray-900 mb-3">
+                    I&apos;m a Tenant
+                  </h3>
+                  <p className="text-gray-600 text-sm leading-relaxed mb-4">
+                    Pay rent, request maintenance, manage documents, and communicate with your landlord seamlessly.
+                  </p>
+
+                  {/* Features */}
+                  <ul className="space-y-2 text-left text-sm">
+                    <li className="flex items-center text-gray-700">
+                      <div className="w-2 h-2 bg-blue-500 rounded-full mr-2"></div>
+                      Easy rent payments
+                    </li>
+                    <li className="flex items-center text-gray-700">
+                      <div className="w-2 h-2 bg-blue-500 rounded-full mr-2"></div>
+                      Maintenance requests
+                    </li>
+                    <li className="flex items-center text-gray-700">
+                      <div className="w-2 h-2 bg-blue-500 rounded-full mr-2"></div>
+                      Document management
+                    </li>
+                  </ul>
                 </div>
-                <Badge variant="warning">
-                  {vacantUnits} units
-                </Badge>
-              </div>
-              <div className="w-full bg-gray-200 rounded-full h-2 dark:bg-gray-700">
-                <div 
-                  className="bg-orange-600 h-2 rounded-full" 
-                  style={{ width: `${(vacantUnits / totalProperties) * 100}%` }}
-                ></div>
-              </div>
-              <p className="text-sm text-gray-600 dark:text-gray-400">Available: {vacantUnits}</p>
-            </CardContent>
-          </Card>
 
-          <Card>
-            <CardHeader>
-              <div className="flex items-center justify-between">
-                <CardTitle className="text-lg text-gray-900 dark:text-gray-100">Under Maintenance</CardTitle>
+                {/* CTA Button */}
+                <button
+                  onClick={() => setShowTenantLogin(true)}
+                  className="w-full bg-blue-600 text-white py-3 px-4 rounded-xl hover:bg-blue-700 transition-colors duration-200 font-semibold text-base flex items-center justify-center group cursor-pointer"
+                >
+                  Continue as Tenant
+                  <svg className="w-4 h-4 ml-2 group-hover:translate-x-1 transition-transform duration-200" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 8l4 4m0 0l-4 4m4-4H3" />
+                  </svg>
+                </button>
+                
+
               </div>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center space-x-2">
-                  <Wrench className="h-4 w-4 text-red-600 dark:text-red-400" />
-                  <span className="text-sm text-gray-700 dark:text-gray-300">Maintenance</span>
+            </div>
+
+            {/* Landlord Card */}
+            <div className="bg-white rounded-2xl shadow-xl border border-gray-100 overflow-hidden hover:shadow-2xl transition-all duration-300 transform hover:-translate-y-1">
+              <div className="p-6 flex flex-col">
+                {/* Icon */}
+                <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                  <svg className="w-8 h-8 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
+                  </svg>
                 </div>
-                <Badge variant="error">
-                  {maintenanceUnits} units
-                </Badge>
-              </div>
-              <div className="w-full bg-gray-200 rounded-full h-2 dark:bg-gray-700">
-                <div 
-                  className="bg-red-600 h-2 rounded-full" 
-                  style={{ width: `${(maintenanceUnits / totalProperties) * 100}%` }}
-                ></div>
-              </div>
-              <p className="text-sm text-gray-600 dark:text-gray-400">Under Maintenance: {maintenanceUnits}</p>
-            </CardContent>
-          </Card>
-        </div>
 
-        {/* Payment Summary */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-lg text-gray-900 dark:text-gray-100">Payment Summary</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center space-x-2">
-                  <CheckCircle className="h-4 w-4 text-green-600 dark:text-green-400" />
-                  <span className="text-gray-700 dark:text-gray-300">Collected Payments</span>
+                {/* Content */}
+                <div className="text-center mb-6">
+                  <h3 className="text-xl font-bold text-gray-900 mb-3">
+                    I&apos;m a Landlord
+                  </h3>
+                  <p className="text-gray-600 text-sm leading-relaxed mb-4">
+                    Manage properties, track rent payments, handle maintenance requests, and oversee tenant relationships.
+                  </p>
+
+                  {/* Features */}
+                  <ul className="space-y-2 text-left text-sm">
+                    <li className="flex items-center text-gray-700">
+                      <div className="w-2 h-2 bg-green-500 rounded-full mr-2"></div>
+                      Property management
+                    </li>
+                    <li className="flex items-center text-gray-700">
+                      <div className="w-2 h-2 bg-green-500 rounded-full mr-2"></div>
+                      Rent tracking
+          </li>
+                    <li className="flex items-center text-gray-700">
+                      <div className="w-2 h-2 bg-green-500 rounded-full mr-2"></div>
+                      Tenant oversight
+          </li>
+                  </ul>
                 </div>
-                <span className="text-lg font-semibold text-green-600 dark:text-green-400">
-                  ${totalRevenue.toLocaleString()}
-                </span>
-              </div>
-              <p className="text-sm text-gray-600 dark:text-gray-400">Total rent collected this month</p>
-            </CardContent>
-          </Card>
 
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-lg text-gray-900 dark:text-gray-100">Pending Payments</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center space-x-2">
-                  <AlertTriangle className="h-4 w-4 text-red-600 dark:text-red-400" />
-                  <span className="text-gray-700 dark:text-gray-300">Overdue Payments</span>
-                </div>
-                <span className="text-lg font-semibold text-red-600 dark:text-red-400">
-                  ${overduePayments * 1000}
-                </span>
+                {/* CTA Button */}
+                <button
+                  onClick={() => setShowLandlordLogin(true)}
+                  className="w-full bg-green-600 text-white py-3 px-4 rounded-xl hover:bg-green-700 transition-colors duration-200 font-semibold text-base flex items-center justify-center group cursor-pointer"
+                >
+                  Continue as Landlord
+                  <svg className="w-4 h-4 ml-2 group-hover:translate-x-1 transition-transform duration-200" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 8l4 4m0 0l-4 4m4-4H3" />
+                  </svg>
+                </button>
               </div>
-              <p className="text-sm text-gray-600 dark:text-gray-400">{overduePayments} payments pending</p>
-            </CardContent>
-          </Card>
-        </div>
-
-        {/* Overdue Payment Notification */}
-        {overduePayments > 0 && (
-          <div className="fixed bottom-6 right-6 bg-red-500 text-white p-4 rounded-lg shadow-lg">
-            <h3 className="font-semibold">Overdue Payment</h3>
-            <p className="text-sm">Payment of $2000 is overdue for lease 10</p>
+            </div>
           </div>
-        )}
+
+          {/* Sign Up Section */}
+          <div className="text-center mt-8 mb-8">
+            <p className="text-gray-600 mb-4 text-sm md:text-base">
+              Don&apos;t have an account yet?
+            </p>
+            <div className="flex flex-col sm:flex-row gap-3 justify-center">
+              <Link
+                href="/signup/tenant"
+                className="inline-flex items-center justify-center px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors duration-200 font-semibold text-sm md:text-base cursor-pointer"
+              >
+                Sign Up as Tenant
+              </Link>
+              <Link
+                href="/signup/landlord"
+                className="inline-flex items-center justify-center px-6 py-3 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors duration-200 font-semibold text-sm md:text-base cursor-pointer"
+              >
+                Sign Up as Landlord
+              </Link>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Login Modals */}
+      <TenantLoginModal 
+        isOpen={showTenantLogin} 
+        onClose={() => setShowTenantLogin(false)} 
+      />
+      <LandlordLoginModal 
+        isOpen={showLandlordLogin} 
+        onClose={() => setShowLandlordLogin(false)} 
+      />
     </div>
-    </Layout>
-  )
+  );
 }
